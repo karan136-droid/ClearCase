@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClearCase — Medical Intake Navigator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#1a1a1a;background:#f5f5f3;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:2rem 1rem}
+#app{background:#fff;border-radius:16px;border:1px solid rgba(0,0,0,0.1);width:100%;max-width:520px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.07)}
+.screen{display:none;flex-direction:column}
+.screen.active{display:flex}
+
+.welcome{align-items:center;justify-content:center;padding:2.5rem 1.5rem;text-align:center;gap:14px;display:flex;flex-direction:column}
+.logo{width:44px;height:44px;border-radius:12px;background:#185fa5;display:flex;align-items:center;justify-content:center}
+.logo svg{width:22px;height:22px}
+.pill{display:inline-block;font-size:12px;padding:3px 11px;border-radius:20px;background:#f1efe8;border:1px solid rgba(0,0,0,0.08);color:#5f5e5a}
+
+.chat-hdr{padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.08);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.av.ai{background:#e6f1fb;color:#185fa5}
+.av.u{background:#f1efe8;color:#888780}
+
+.prog-wrap{padding:8px 16px 10px;border-bottom:1px solid rgba(0,0,0,0.08);flex-shrink:0}
+.prog-bar{height:3px;background:rgba(0,0,0,0.1);border-radius:2px}
+.prog-fill{height:100%;background:#185fa5;border-radius:2px;transition:width .5s ease}
+.prog-lbls{display:flex;justify-content:space-between;margin-top:5px}
+.prog-lbls span{font-size:10px;color:#b4b2a9}
+.prog-lbls span.on{color:#185fa5;font-weight:500}
+
+.msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:340px}
+.msg{display:flex;gap:9px;align-items:flex-start}
+.msg.u{flex-direction:row-reverse}
+.bbl{max-width:86%;padding:9px 13px;border-radius:12px;font-size:13px;line-height:1.65}
+.bbl.ai{background:#f1efe8;border-radius:4px 12px 12px 12px}
+.bbl.u{background:#185fa5;color:#fff;border-radius:12px 4px 12px 12px}
+
+.qrs{padding:6px 16px 4px;display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;min-height:38px}
+.qr{font-size:12px;padding:5px 12px;border-radius:16px;border:1px solid rgba(0,0,0,0.12);background:none;cursor:pointer;color:#1a1a1a}
+.qr:hover{background:#f1efe8}
+
+.inp-row{padding:10px 16px;border-top:1px solid rgba(0,0,0,0.08);display:flex;gap:8px;flex-shrink:0}
+textarea{flex:1;border:1px solid rgba(0,0,0,0.15);border-radius:8px;padding:8px 11px;font-size:13px;resize:none;height:38px;font-family:inherit;color:#1a1a1a;background:#fff;line-height:1.4}
+textarea:focus{outline:none;border-color:#185fa5}
+.send{width:38px;height:38px;border-radius:8px;background:#185fa5;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.send:hover{background:#0c447c}
+.send svg{width:15px;height:15px}
+
+.done-screen{align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:2.5rem;text-align:center;display:flex}
+.check{width:52px;height:52px;border-radius:50%;background:#eaf3de;display:flex;align-items:center;justify-content:center}
+.check svg{width:26px;height:26px}
+
+.btn-p{background:#185fa5;color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:500;cursor:pointer}
+.btn-p:hover{background:#0c447c}
+.btn-s{background:none;border:1px solid rgba(0,0,0,0.15);border-radius:8px;padding:9px 20px;font-size:13px;cursor:pointer;color:#1a1a1a}
+.btn-s:hover{background:#f1efe8}
+
+/* Summary styles */
+.sum-wrap{flex:1;overflow-y:auto;padding:14px 16px}
+.scard{border:1px solid rgba(0,0,0,0.1);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.scard-hdr{padding:8px 13px;background:#f1efe8;font-size:11px;font-weight:500;color:#5f5e5a;border-bottom:1px solid rgba(0,0,0,0.08);text-transform:uppercase;letter-spacing:.5px}
+.scard-body{padding:11px 13px;font-size:13px;line-height:1.7}
+.alert{background:#fcebeb;border:1px solid #f7c1c1;border-radius:8px;padding:10px 13px;font-size:13px;color:#791f1f;margin-bottom:10px;line-height:1.6}
+.flag{display:flex;gap:8px;padding:3px 0;font-size:13px}
+.next-step{color:#185fa5;font-weight:500}
+.act-row{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
+.spinner{width:28px;height:28px;border:2px solid rgba(0,0,0,0.1);border-top-color:#185fa5;border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- WELCOME -->
+<div class="screen active" id="s-welcome">
+  <div class="welcome">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M9 12h6M12 9v6M12 3a9 9 0 100 18A9 9 0 0012 3z"/></svg></div>
+    <p style="font-size:20px;font-weight:500">ClearCase</p>
+    <p style="font-size:13px;color:#5f5e5a;max-width:340px;line-height:1.7">Been seeing multiple doctors without clear answers? Spend 8 minutes with us — we'll turn your medical journey into a clinical summary any specialist can act on immediately.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;justify-content:center">
+      <span class="pill">Unresolved diagnosis</span>
+      <span class="pill">Multiple specialists</span>
+      <span class="pill">Conflicting opinions</span>
+    </div>
+    <button class="btn-p" onclick="start()">Start my intake →</button>
+    <p style="font-size:11px;color:#b4b2a9">5 questions · about 8 minutes</p>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="screen" id="s-chat">
+  <div class="chat-hdr">
+    <div class="av ai">CC</div>
+    <div style="flex:1">
+      <p style="font-size:14px;font-weight:500">ClearCase</p>
+      <p id="phase-lbl" style="font-size:11px;color:#888780">Step 1 of 5 — Chief concern</p>
+    </div>
+    <span id="phase-ct" style="font-size:12px;color:#888780">0 / 5</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-bar"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+    <div class="prog-lbls">
+      <span id="pl0" class="on">Concern</span>
+      <span id="pl1">History</span>
+      <span id="pl2">Providers</span>
+      <span id="pl3">Treatments</span>
+      <span id="pl4">Impact</span>
+    </div>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <div class="qrs" id="qrs"></div>
+  <div class="inp-row">
+    <textarea id="inp" placeholder="Type your answer…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"></textarea>
+    <button class="send" onclick="send()"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="screen" id="s-summary">
+  <div class="chat-hdr">
+    <div class="av ai">CC</div>
+    <div style="flex:1">
+      <p style="font-size:14px;font-weight:500">Your clinical summary</p>
+      <p style="font-size:11px;color:#888780">Share with any provider or care coordinator</p>
+    </div>
+    <span style="font-size:11px;padding:3px 8px;background:#eaf3de;color:#3b6d11;border-radius:10px;font-weight:500">Complete</span>
+  </div>
+  <div class="sum-wrap" id="sum-content">
+    <div style="text-align:center;padding:2rem;color:#888780;font-size:13px">
+      <div class="spinner"></div>Building your clinical summary…
+    </div>
+  </div>
+  <div class="act-row" id="act-row" style="display:none">
+    <button class="btn-p" onclick="copyAndReset()">Copy summary</button>
+    <button class="btn-s" onclick="start()">Start over</button>
+  </div>
+</div>
+
+<!-- DONE -->
+<div class="screen" id="s-done">
+  <div class="done-screen">
+    <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#3b6d11" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <p style="font-size:17px;font-weight:500">Intake complete</p>
+    <p style="font-size:13px;color:#5f5e5a;max-width:320px;line-height:1.7">Your answers have been compiled. In the Claude.ai version, your clinical summary is generated automatically. Use the data below to generate it with any AI tool.</p>
+    <div id="transcript-box" style="text-align:left;background:#f1efe8;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.7;width:100%;white-space:pre-wrap;font-family:monospace;max-height:200px;overflow-y:auto"></div>
+    <button class="btn-p" onclick="start()">Start a new intake</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const PHASES = [
+  {
+    name: 'Chief concern',
+    q: "I'm here to help you make sense of what you've been going through. To start — what's the main health concern or symptom that's been affecting you? There's no right or wrong way to describe it.",
+    ack: [
+      "That sounds like a lot to be dealing with.",
+      "Thank you for sharing that — it helps to have it in your own words.",
+      "I hear you, and I want to make sure we capture this properly."
+    ],
+    qr: []
+  },
+  {
+    name: 'Timeline',
+    q: "When did this first start, and how has it changed since then — has it been getting worse, staying the same, or does it come and go?",
+    ack: [
+      "That timeline really helps paint the picture.",
+      "A year or more of dealing with this is a long time — thank you for walking me through it.",
+      "Understanding how it's progressed is really important for building your summary."
+    ],
+    qr: ['About 6 months ago', 'Over a year ago', 'Getting progressively worse', 'It comes and goes']
+  },
+  {
+    name: 'Providers',
+    q: "Which doctors or specialists have you seen about this — and what did each one tell you? Even if their opinions conflicted, that's really useful to know.",
+    ack: [
+      "Seeing that many providers without clear answers is exhausting.",
+      "Conflicting opinions from specialists are one of the most frustrating parts of this kind of journey.",
+      "That's really helpful — having a clear picture of who said what is often where things get untangled."
+    ],
+    qr: ['Just my primary care doctor', 'Several specialists', 'ER visits too', 'No one has had clear answers']
+  },
+  {
+    name: 'Treatments',
+    q: "What treatments, medications, or procedures have you tried so far — and how did each one go? Did anything help, even partially?",
+    ack: [
+      "Going through multiple treatments without lasting relief takes a real toll.",
+      "That's a lot to have tried — it helps to know what's been ruled out.",
+      "Thank you — knowing what hasn't worked is just as important as knowing what has."
+    ],
+    qr: ['Multiple medications tried', 'Physical therapy', 'Had a procedure or surgery', 'Nothing has worked']
+  },
+  {
+    name: 'Impact',
+    q: "Last question — how has all of this affected your daily life, your ability to work, and your overall wellbeing? Don't hold back, this is important context for your summary.",
+    ack: [
+      "That kind of impact on daily life really underscores the urgency of getting to the right answer.",
+      "Thank you for sharing that — it completes the picture.",
+      "This is the kind of context that makes a clinical summary actually useful to a specialist."
+    ],
+    qr: ['Missing a lot of work', "Can't do normal activities", 'In pain or discomfort every day', 'My mental health has suffered too']
+  }
+];
+
+let phase = 0;
+let answers = [];
+let busy = false;
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function start(){
+  phase = 0; answers = []; busy = false;
+  document.getElementById('msgs').innerHTML = '';
+  document.getElementById('qrs').innerHTML = '';
+  show('s-chat');
+  updateProg();
+  setTimeout(() => addAI(PHASES[0].q), 300);
+}
+
+function updateProg(){
+  document.getElementById('prog').style.width = Math.round((phase / 5) * 100) + '%';
+  document.getElementById('phase-lbl').textContent = `Step ${Math.min(phase + 1, 5)} of 5 — ${PHASES[Math.min(phase, 4)].name}`;
+  document.getElementById('phase-ct').textContent = `${phase} / 5`;
+  for(let i = 0; i < 5; i++) document.getElementById('pl' + i).className = i === phase ? 'on' : '';
+}
+
+function addAI(text){
+  const c = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.className = 'msg';
+  d.innerHTML = `<div class="av ai">CC</div><div class="bbl ai">${text}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function addUser(text){
+  const c = document.getElementById('msgs');
+  const d = document.createElement('div');
+  d.className = 'msg u';
+  d.innerHTML = `<div class="av u">You</div><div class="bbl u">${text}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function setQRs(list){
+  const el = document.getElementById('qrs');
+  el.innerHTML = '';
+  list.forEach(r => {
+    const b = document.createElement('button');
+    b.className = 'qr';
+    b.textContent = r;
+    b.onclick = () => { document.getElementById('inp').value = r; send(); };
+    el.appendChild(b);
+  });
+}
+
+function pickAck(idx){
+  const acks = PHASES[idx].ack;
+  return acks[Math.floor(Math.random() * acks.length)];
+}
+
+function send(){
+  if(busy) return;
+  const inp = document.getElementById('inp');
+  const txt = inp.value.trim();
+  if(!txt) return;
+  inp.value = '';
+  document.getElementById('qrs').innerHTML = '';
+  addUser(txt);
+  answers.push({ phase: PHASES[phase].name, answer: txt });
+  const currentPhase = phase;
+  phase++;
+  updateProg();
+  busy = true;
+  setTimeout(() => {
+    if(phase >= 5){
+      addAI("Thank you — that's everything I need. Generating your clinical summary now…");
+      busy = false;
+      setTimeout(generateSummary, 1200);
+    } else {
+      addAI(`${pickAck(currentPhase)} ${PHASES[phase].q}`);
+      setQRs(PHASES[phase].qr);
+      busy = false;
+    }
+  }, 600);
+}
+
+function generateSummary(){
+  show('s-summary');
+  document.getElementById('act-row').style.display = 'none';
+
+  // Build prompt and call Anthropic API
+  const lines = answers.map(a => `**${a.phase}:** ${a.answer}`).join('\n\n');
+  const prompt = `A patient just completed a ClearCase medical intake. Based on their answers, generate a structured clinical summary.\n\n---\n${lines}\n---\n\nProvide:\n1. Chief complaint — clinical restatement\n2. Timeline & progression\n3. Providers & findings\n4. Treatments tried & outcomes\n5. Functional impact\n6. Clinical red flags\n7. Diagnostic gaps\n8. Recommended next step (specific and actionable)\n9. Odyssey risk rating: High / Medium / Low with rationale\n\nRespond as JSON only:\n{"chiefComplaint":"","timeline":"","providersConsulted":"","treatmentsTried":"","functionalImpact":"","redFlags":[],"diagnosticGaps":"","recommendedNextStep":"","odysseyRisk":"","odysseyReason":""}`;
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const raw = (data.content?.[0]?.text || '{}').replace(/```json|```/g, '').trim();
+    renderSummary(JSON.parse(raw));
+  })
+  .catch(() => {
+    // Fallback: show transcript for manual use
+    const transcript = answers.map(a => `${a.phase}: ${a.answer}`).join('\n');
+    document.getElementById('transcript-box').textContent = transcript;
+    show('s-done');
+  });
+}
+
+function renderSummary(d){
+  const isH = d.odysseyRisk === 'High', isM = d.odysseyRisk === 'Medium';
+  const rc = isH ? '#a32d2d' : isM ? '#854f0b' : '#3b6d11';
+  const rb = isH ? '#fcebeb' : isM ? '#faeeda' : '#eaf3de';
+  const flags = (d.redFlags || []).map(f => `<div class="flag"><span style="color:#e24b4a;margin-top:1px">•</span><span>${f}</span></div>`).join('');
+
+  document.getElementById('sum-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <p style="font-size:12px;color:#888780">${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</p>
+      <span style="font-size:12px;padding:3px 10px;border-radius:10px;font-weight:500;background:${rb};color:${rc}">${d.odysseyRisk} odyssey risk</span>
+    </div>
+    ${(isH||isM) ? `<div class="alert"><strong>Diagnostic odyssey flag:</strong> ${d.odysseyReason}</div>` : ''}
+    <div class="scard"><div class="scard-hdr">Chief complaint</div><div class="scard-body">${d.chiefComplaint}</div></div>
+    <div class="scard"><div class="scard-hdr">Timeline & progression</div><div class="scard-body">${d.timeline}</div></div>
+    <div class="scard"><div class="scard-hdr">Providers & findings</div><div class="scard-body">${d.providersConsulted}</div></div>
+    <div class="scard"><div class="scard-hdr">Treatments tried & outcomes</div><div class="scard-body">${d.treatmentsTried}</div></div>
+    <div class="scard"><div class="scard-hdr">Functional impact</div><div class="scard-body">${d.functionalImpact}</div></div>
+    ${flags ? `<div class="scard"><div class="scard-hdr">Clinical red flags</div><div class="scard-body">${flags}</div></div>` : ''}
+    <div class="scard"><div class="scard-hdr">Diagnostic gaps</div><div class="scard-body">${d.diagnosticGaps}</div></div>
+    <div class="scard"><div class="scard-hdr">Recommended next step</div><div class="scard-body next-step">${d.recommendedNextStep}</div></div>`;
+  document.getElementById('act-row').style.display = 'flex';
+}
+
+function copyAndReset(){
+  const text = document.getElementById('sum-content').innerText;
+  navigator.clipboard.writeText(text).catch(() => {});
+  alert('Summary copied to clipboard.');
+}
+</script>
+</body>
+</html>
